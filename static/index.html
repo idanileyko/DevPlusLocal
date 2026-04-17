@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f12;
+  --surface: #141720;
+  --surface2: #1c2030;
+  --border: #2a2f3f;
+  --border2: #363c52;
+  --text: #e2e6f0;
+  --muted: #7a8299;
+  --accent: #4f8ef7;
+  --accent2: #7c3aed;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --teal: #14b8a6;
+  --font: 'IBM Plex Sans', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--accent);text-decoration:none}
+
+/* ── Layout ── */
+#app{display:flex;flex:1;height:100vh;overflow:hidden}
+#sidebar{width:200px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+#main{flex:1;overflow-y:auto;background:var(--bg)}
+
+/* ── Sidebar ── */
+.sidebar-logo{padding:18px 16px 12px;border-bottom:1px solid var(--border)}
+.sidebar-logo h1{font-size:15px;font-weight:600;letter-spacing:.5px;color:var(--accent)}
+.sidebar-logo span{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;color:var(--muted);transition:all .15s;font-size:13px;border-left:2px solid transparent}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--surface2);color:var(--accent);border-left-color:var(--accent)}
+.nav-icon{font-size:16px;width:18px;text-align:center}
+.nav-section{padding:12px 16px 4px;font-size:10px;font-weight:600;letter-spacing:1px;color:var(--border2);text-transform:uppercase}
+
+/* ── System bar ── */
+#sysbar{margin-top:auto;padding:12px 16px;border-top:1px solid var(--border);font-size:11px}
+.sys-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;color:var(--muted)}
+.sys-bar-inner{height:3px;border-radius:2px;background:var(--border);overflow:hidden;margin-top:2px}
+.sys-bar-fill{height:100%;border-radius:2px;transition:width .5s}
+.ollama-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;margin-top:6px}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot.green{background:var(--green)}
+.dot.red{background:var(--red)}
+
+/* ── Page ── */
+.page{display:none;padding:28px 32px}
+.page.active{display:block}
+.page-header{margin-bottom:24px}
+.page-header h2{font-size:20px;font-weight:600;margin-bottom:4px}
+.page-header p{color:var(--muted);font-size:13px}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:16px}
+.card-row{display:grid;gap:12px;margin-bottom:16px}
+.card-row.cols-2{grid-template-columns:1fr 1fr}
+.card-row.cols-3{grid-template-columns:1fr 1fr 1fr}
+.card-row.cols-4{grid-template-columns:1fr 1fr 1fr 1fr}
+
+/* ── Stat cards ── */
+.stat-card{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:14px;text-align:center}
+.stat-val{font-size:22px;font-weight:600;color:var(--text)}
+.stat-lbl{font-size:11px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.5px}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:5px;border:1px solid var(--border2);background:transparent;color:var(--text);cursor:pointer;font-size:13px;font-family:var(--font);transition:all .15s}
+.btn:hover{background:var(--surface2);border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#3a7ae8}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.danger:hover{background:#3f1010}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+
+/* ── Form ── */
+.form-group{margin-bottom:14px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500;text-transform:uppercase;letter-spacing:.4px}
+input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:8px 11px;border-radius:5px;font-size:13px;font-family:var(--font);outline:none;transition:border .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:80px;font-family:var(--mono);font-size:12px}
+select option{background:var(--surface2)}
+.form-row{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.form-row.cols-3{grid-template-columns:1fr 1fr 1fr}
+.checkbox-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.checkbox-row input[type=checkbox]{width:auto}
+
+/* ── Table ── */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;padding:8px 12px;font-size:11px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.5px}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--surface2)}
+
+/* ── Badges ── */
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.badge.green{background:#0d2e1a;color:var(--green);border:1px solid #1a4a2a}
+.badge.amber{background:#2d1d05;color:var(--amber);border:1px solid #4a3010}
+.badge.red{background:#2d0d0d;color:var(--red);border:1px solid #4a1515}
+.badge.blue{background:#0d1e3d;color:var(--accent);border:1px solid #1a3060}
+.badge.purple{background:#1a0d3d;color:#a78bfa;border:1px solid #2d1860}
+.badge.gray{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+
+/* ── Log terminal ── */
+.terminal{background:#080a0d;border:1px solid var(--border);border-radius:6px;padding:14px;font-family:var(--mono);font-size:12px;line-height:1.7;max-height:400px;overflow-y:auto;color:#c8d0e0}
+.terminal .log-err{color:var(--red)}
+.terminal .log-warn{color:var(--amber)}
+.terminal .log-ok{color:var(--green)}
+.terminal .log-info{color:var(--accent)}
+
+/* ── Chat ── */
+#chat-messages{height:380px;overflow-y:auto;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px 6px 0 0;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:10px 14px;border-radius:8px;line-height:1.5;font-size:13px}
+.msg.user{background:var(--accent);color:#fff;align-self:flex-end;border-radius:8px 8px 2px 8px}
+.msg.assistant{background:var(--surface);border:1px solid var(--border);align-self:flex-start;border-radius:8px 8px 8px 2px;white-space:pre-wrap;font-family:var(--mono);font-size:12px}
+.msg.thinking{color:var(--muted);font-style:italic;background:none;border:none;font-size:12px}
+.chat-input-row{display:flex;gap:0;border:1px solid var(--border2);border-top:none;border-radius:0 0 6px 6px;overflow:hidden}
+.chat-input-row textarea{border:none;border-radius:0;resize:none;min-height:46px;max-height:120px;padding:12px;font-size:13px;background:var(--surface)}
+.chat-input-row button{background:var(--accent);border:none;color:#fff;padding:0 18px;cursor:pointer;font-size:16px;flex-shrink:0;transition:background .15s}
+.chat-input-row button:hover{background:#3a7ae8}
+
+/* ── File browser ── */
+.filebrowser{display:flex;gap:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;height:500px}
+.fb-tree{width:240px;border-right:1px solid var(--border);overflow-y:auto;background:var(--surface2);flex-shrink:0}
+.fb-file{padding:6px 12px;cursor:pointer;font-size:12px;font-family:var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.fb-file:hover{background:var(--surface);color:var(--text)}
+.fb-file.dir{color:var(--accent)}
+.fb-file.selected{background:var(--surface);color:var(--text);font-weight:500}
+.fb-content{flex:1;overflow:auto;padding:0}
+.fb-content pre{margin:0;padding:14px;font-size:12px;font-family:var(--mono);line-height:1.6;color:#c8d0e0;min-height:100%}
+
+/* ── Progress ── */
+.progress{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .3s}
+
+/* ── Tabs ── */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px}
+.tab{padding:8px 16px;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── Search ── */
+.search-row{display:flex;gap:8px;margin-bottom:16px}
+.search-row input{flex:1}
+
+/* ── Empty state ── */
+.empty{text-align:center;padding:48px 20px;color:var(--muted)}
+.empty .icon{font-size:40px;margin-bottom:12px}
+.empty p{font-size:13px}
+
+/* ── Modals ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:24px;min-width:440px;max-width:600px;max-height:80vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:16px;font-weight:600}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+
+/* ── Misc ── */
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:3px 8px;font-size:11px;font-family:var(--mono);color:var(--muted)}
+.row-actions{display:flex;gap:6px;align-items:center}
+hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+.text-muted{color:var(--muted)}
+.text-sm{font-size:12px}
+.mb-8{margin-bottom:8px}
+.mb-16{margin-bottom:16px}
+.flex{display:flex;align-items:center}
+.flex.gap-8{gap:8px}
+.flex.between{justify-content:space-between}
+.spin{animation:spin 1s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ── Sidebar ─────────────────────────────────────────────── -->
+<div id="sidebar">
+  <div class="sidebar-logo">
+    <h1>⬡ LLM Studio</h1>
+    <span>Local AI Workspace</span>
+  </div>
+
+  <div class="nav-section">Train</div>
+  <div class="nav-item active" onclick="nav('models')"><span class="nav-icon">◈</span> Models</div>
+  <div class="nav-item" onclick="nav('datasets')"><span class="nav-icon">⊟</span> Datasets</div>
+  <div class="nav-item" onclick="nav('training')"><span class="nav-icon">⚙</span> Training</div>
+
+  <div class="nav-section">Code</div>
+  <div class="nav-item" onclick="nav('repos')"><span class="nav-icon">⊞</span> Repositories</div>
+  <div class="nav-item" onclick="nav('chat')"><span class="nav-icon">◎</span> Inference</div>
+
+  <div class="nav-section">System</div>
+  <div class="nav-item" onclick="nav('system')"><span class="nav-icon">◐</span> System</div>
+
+  <div id="sysbar">
+    <div class="sys-row"><span>CPU</span><span id="sb-cpu">–</span></div>
+    <div class="sys-bar-inner"><div class="sys-bar-fill" id="sb-cpu-bar" style="width:0%;background:var(--accent)"></div></div>
+    <div class="sys-row" style="margin-top:6px"><span>RAM</span><span id="sb-ram">–</span></div>
+    <div class="sys-bar-inner"><div class="sys-bar-fill" id="sb-ram-bar" style="width:0%;background:var(--teal)"></div></div>
+    <div class="ollama-badge" id="ollama-status">
+      <div class="dot red" id="ollama-dot"></div>
+      <span id="ollama-label">Ollama offline</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Main ────────────────────────────────────────────────── -->
+<div id="main">
+
+<!-- MODELS PAGE -->
+<div class="page active" id="page-models">
+  <div class="page-header">
+    <h2>◈ Models</h2>
+    <p>Manage local Ollama models and model files</p>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('models','ollama')">Ollama Models</div>
+    <div class="tab" onclick="switchTab('models','hub')">HuggingFace Hub</div>
+    <div class="tab" onclick="switchTab('models','files')">Local Files</div>
+  </div>
+
+  <div class="tab-panel active" id="models-tab-ollama">
+    <div class="btn-group">
+      <button class="btn primary" onclick="openModal('pull-modal')">⬇ Pull Model</button>
+      <button class="btn" onclick="loadModels()">↻ Refresh</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="tbl" id="ollama-table">
+        <thead><tr>
+          <th>Model</th><th>Size</th><th>Format</th><th>Quantization</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="ollama-tbody"><tr><td colspan="5" class="text-muted" style="padding:20px;text-align:center">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="models-tab-hub">
+    <div class="search-row">
+      <input type="text" id="hub-search" placeholder="Search HuggingFace (e.g. llama, mistral, phi)..." onkeydown="if(event.key==='Enter')searchHub()">
+      <button class="btn primary" onclick="searchHub()">Search</button>
+    </div>
+    <div id="hub-results">
+      <div class="empty"><div class="icon">🤗</div><p>Search HuggingFace model hub</p></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="models-tab-files">
+    <div id="local-files-list">
+      <div class="empty"><div class="icon">📁</div><p>No local model files found<br><span class="text-sm text-muted">Place .gguf / .safetensors / .bin files in the <code>models/</code> directory</span></p></div>
+    </div>
+  </div>
+</div>
+
+<!-- DATASETS PAGE -->
+<div class="page" id="page-datasets">
+  <div class="page-header">
+    <h2>⊟ Datasets</h2>
+    <p>Create fine-tuning datasets from repositories or upload your own</p>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn primary" onclick="openModal('dataset-modal')">+ New Dataset</button>
+    <button class="btn" onclick="loadDatasets()">↻ Refresh</button>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <table class="tbl">
+      <thead><tr>
+        <th>Name</th><th>Samples</th><th>Size</th><th>Source</th><th>Created</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="datasets-tbody">
+        <tr><td colspan="6" class="text-muted" style="padding:20px;text-align:center">No datasets yet</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TRAINING PAGE -->
+<div class="page" id="page-training">
+  <div class="page-header">
+    <h2>⚙ Training Jobs</h2>
+    <p>Fine-tune models with LoRA, QLoRA, or full fine-tuning</p>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn primary" onclick="openModal('train-modal')">+ New Training Job</button>
+    <button class="btn" onclick="loadJobs()">↻ Refresh</button>
+  </div>
+
+  <div id="jobs-list">
+    <div class="empty"><div class="icon">⚙</div><p>No training jobs yet</p></div>
+  </div>
+</div>
+
+<!-- REPOS PAGE -->
+<div class="page" id="page-repos">
+  <div class="page-header">
+    <h2>⊞ Repositories</h2>
+    <p>Clone remote repos or link local directories for dataset creation</p>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn primary" onclick="openModal('clone-modal')">⬇ Clone Repo</button>
+    <button class="btn" onclick="openModal('local-repo-modal')">+ Link Local Dir</button>
+    <button class="btn" onclick="loadRepos()">↻ Refresh</button>
+  </div>
+
+  <div class="card-row cols-2" id="repos-grid" style="margin-bottom:0">
+  </div>
+  <div id="repos-empty" class="empty" style="display:none">
+    <div class="icon">📁</div>
+    <p>No repositories yet. Clone one to get started.</p>
+  </div>
+
+  <!-- File Browser -->
+  <div id="filebrowser-section" style="display:none;margin-top:16px">
+    <div class="flex between mb-8">
+      <h3 id="fb-title" style="font-size:14px;font-weight:600"></h3>
+      <button class="btn sm" onclick="closeFB()">✕ Close</button>
+    </div>
+    <div class="filebrowser">
+      <div class="fb-tree" id="fb-tree"></div>
+      <div class="fb-content">
+        <pre id="fb-code"><span style="color:var(--muted)">Select a file to view</span></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INFERENCE PAGE -->
+<div class="page" id="page-chat">
+  <div class="page-header">
+    <h2>◎ Inference</h2>
+    <p>Chat with your local models</p>
+  </div>
+
+  <div class="card-row cols-4">
+    <div class="form-group" style="margin:0">
+      <label>Model</label>
+      <select id="chat-model"><option value="">Loading...</option></select>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Temperature</label>
+      <input type="number" id="chat-temp" value="0.7" min="0" max="2" step="0.1">
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Max Tokens</label>
+      <input type="number" id="chat-maxtok" value="512" min="1" max="4096">
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>System Prompt</label>
+      <input type="text" id="chat-system" placeholder="Optional system prompt...">
+    </div>
+  </div>
+
+  <div id="chat-messages"></div>
+  <div class="chat-input-row">
+    <textarea id="chat-input" placeholder="Type a message… (Enter to send, Shift+Enter for newline)" onkeydown="chatKey(event)"></textarea>
+    <button onclick="sendChat()">➤</button>
+  </div>
+
+  <div class="flex gap-8" style="margin-top:8px">
+    <button class="btn sm" onclick="clearChat()">Clear chat</button>
+    <span id="chat-stats" class="text-sm text-muted"></span>
+  </div>
+</div>
+
+<!-- SYSTEM PAGE -->
+<div class="page" id="page-system">
+  <div class="page-header">
+    <h2>◐ System</h2>
+    <p>Resource usage and environment info</p>
+  </div>
+
+  <div class="card-row cols-4" id="sys-cards"></div>
+
+  <div class="card">
+    <h3 style="font-size:14px;font-weight:600;margin-bottom:14px">Environment</h3>
+    <div id="sys-env" class="text-sm"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="font-size:14px;font-weight:600;margin-bottom:12px">Quick Start</h3>
+    <p class="text-muted mb-16" style="font-size:13px">Run these commands to get started:</p>
+    <pre class="terminal" style="height:auto;max-height:300px">
+# 1. Install Ollama (macOS / Linux)
+curl -fsSL https://ollama.ai/install.sh | sh
+ollama serve &amp;
+
+# 2. Pull a model
+ollama pull llama3.2:3b        # Small fast model
+ollama pull mistral:7b         # Great for code
+ollama pull codellama:7b       # Specialized for code
+
+# 3. For GPU-accelerated training (optional)
+pip install torch transformers datasets peft bitsandbytes
+
+# 4. HuggingFace token (optional, for gated models)
+huggingface-cli login
+
+# 5. Start LLM Studio
+uvicorn main:app --reload --port 8000</pre>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ════════════════════════ MODALS ════════════════════════ -->
+
+<!-- Pull Model -->
+<div class="modal-overlay" id="pull-modal">
+  <div class="modal">
+    <h3>⬇ Pull Ollama Model</h3>
+    <div class="form-group">
+      <label>Model Name</label>
+      <input type="text" id="pull-model-name" placeholder="e.g. llama3.2:3b, mistral:7b, codellama:13b">
+    </div>
+    <p class="text-muted text-sm">Browse available models at <a href="https://ollama.com/library" target="_blank">ollama.com/library</a></p>
+    <div style="margin-top:10px">
+      <p class="text-sm text-muted mb-8">Popular models:</p>
+      <div class="flex gap-8" style="flex-wrap:wrap">
+        <span class="chip" style="cursor:pointer" onclick="fillModel('llama3.2:3b')">llama3.2:3b</span>
+        <span class="chip" style="cursor:pointer" onclick="fillModel('llama3.1:8b')">llama3.1:8b</span>
+        <span class="chip" style="cursor:pointer" onclick="fillModel('mistral:7b')">mistral:7b</span>
+        <span class="chip" style="cursor:pointer" onclick="fillModel('codellama:7b')">codellama:7b</span>
+        <span class="chip" style="cursor:pointer" onclick="fillModel('phi3:mini')">phi3:mini</span>
+        <span class="chip" style="cursor:pointer" onclick="fillModel('deepseek-coder:6.7b')">deepseek-coder:6.7b</span>
+        <span class="chip" style="cursor:pointer" onclick="fillModel('gemma2:2b')">gemma2:2b</span>
+        <span class="chip" style="cursor:pointer" onclick="fillModel('qwen2.5-coder:7b')">qwen2.5-coder:7b</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('pull-modal')">Cancel</button>
+      <button class="btn primary" onclick="pullModel()">Pull Model</button>
+    </div>
+  </div>
+</div>
+
+<!-- Clone Repo -->
+<div class="modal-overlay" id="clone-modal">
+  <div class="modal">
+    <h3>⬇ Clone Repository</h3>
+    <div class="form-group">
+      <label>Repository URL</label>
+      <input type="text" id="clone-url" placeholder="https://github.com/user/repo.git">
+    </div>
+    <div class="form-group">
+      <label>Name (optional)</label>
+      <input type="text" id="clone-name" placeholder="Auto-detected from URL">
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('clone-modal')">Cancel</button>
+      <button class="btn primary" onclick="cloneRepo()">Clone</button>
+    </div>
+  </div>
+</div>
+
+<!-- Link Local Repo -->
+<div class="modal-overlay" id="local-repo-modal">
+  <div class="modal">
+    <h3>+ Link Local Directory</h3>
+    <div class="form-group">
+      <label>Absolute Path</label>
+      <input type="text" id="local-repo-path" placeholder="/home/user/my-project">
+    </div>
+    <div class="form-group">
+      <label>Name</label>
+      <input type="text" id="local-repo-name" placeholder="my-project">
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('local-repo-modal')">Cancel</button>
+      <button class="btn primary" onclick="addLocalRepo()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dataset Modal -->
+<div class="modal-overlay" id="dataset-modal">
+  <div class="modal">
+    <h3>+ New Dataset</h3>
+    <div class="form-group">
+      <label>Name</label>
+      <input type="text" id="ds-name" placeholder="my-dataset">
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <input type="text" id="ds-desc" placeholder="Optional description">
+    </div>
+    <div class="form-group">
+      <label>Source Repository</label>
+      <select id="ds-repo"><option value="">Loading repos...</option></select>
+    </div>
+    <div class="form-group">
+      <label>File Extensions (comma-separated)</label>
+      <input type="text" id="ds-exts" value=".py, .js, .ts, .md, .txt">
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('dataset-modal')">Cancel</button>
+      <button class="btn primary" onclick="createDataset()">Create Dataset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Training Modal -->
+<div class="modal-overlay" id="train-modal">
+  <div class="modal" style="min-width:560px">
+    <h3>+ New Training Job</h3>
+    <div class="form-group">
+      <label>Job Name</label>
+      <input type="text" id="tr-name" placeholder="my-finetune-v1">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Base Model (HF ID or local path)</label>
+        <input type="text" id="tr-model" placeholder="meta-llama/Llama-3.2-3B">
+      </div>
+      <div class="form-group">
+        <label>Training Method</label>
+        <select id="tr-method">
+          <option value="qlora">QLoRA (4-bit, memory efficient)</option>
+          <option value="lora">LoRA (FP16)</option>
+          <option value="full">Full Fine-tune</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Dataset</label>
+      <select id="tr-dataset"><option value="">Loading...</option></select>
+    </div>
+    <div class="form-row cols-3">
+      <div class="form-group">
+        <label>Epochs</label>
+        <input type="number" id="tr-epochs" value="3" min="1" max="100">
+      </div>
+      <div class="form-group">
+        <label>Batch Size</label>
+        <input type="number" id="tr-batch" value="4" min="1" max="64">
+      </div>
+      <div class="form-group">
+        <label>Learning Rate</label>
+        <input type="text" id="tr-lr" value="2e-4">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Max Sequence Length</label>
+      <input type="number" id="tr-seqlen" value="2048" min="128" max="32768">
+    </div>
+    <div class="form-group">
+      <label>HuggingFace Token (for gated models)</label>
+      <input type="password" id="tr-token" placeholder="hf_... (optional)">
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('train-modal')">Cancel</button>
+      <button class="btn primary" onclick="startTraining()">Start Training</button>
+    </div>
+  </div>
+</div>
+
+<!-- Job Logs Modal -->
+<div class="modal-overlay" id="logs-modal">
+  <div class="modal" style="min-width:680px;max-width:780px">
+    <div class="flex between mb-8">
+      <h3 id="logs-modal-title">Training Logs</h3>
+      <div class="flex gap-8">
+        <button class="btn sm" onclick="scrollLogsToBottom()">↓ Bottom</button>
+        <button class="btn sm" onclick="closeModal('logs-modal')">✕ Close</button>
+      </div>
+    </div>
+    <div class="terminal" id="logs-modal-content" style="height:450px"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  State & Routing
+// ══════════════════════════════════════════════════════════════
+let currentPage = 'models';
+let currentFBRepo = null;
+let chatHistory = [];
+let logPollInterval = null;
+let currentLogJob = null;
+
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  event.currentTarget.classList.add('active');
+  currentPage = page;
+  const loaders = { models: loadModels, datasets: loadDatasets, training: loadJobs, repos: loadRepos, chat: loadChatModels, system: loadSystem };
+  if (loaders[page]) loaders[page]();
+}
+
+function switchTab(group, tab) {
+  document.querySelectorAll(`#page-${group} .tab`).forEach(t => t.classList.remove('active'));
+  document.querySelectorAll(`#page-${group} .tab-panel`).forEach(p => p.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById(`${group}-tab-${tab}`).classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  API helpers
+// ══════════════════════════════════════════════════════════════
+async function api(path, opts={}) {
+  try {
+    const r = await fetch('/api' + path, opts);
+    if (!r.ok) { const e = await r.json().catch(()=>({detail:'Unknown error'})); throw new Error(e.detail||r.statusText); }
+    return r.json();
+  } catch(e) { alert('Error: ' + e.message); throw e; }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Modals
+// ══════════════════════════════════════════════════════════════
+function openModal(id) {
+  if (id === 'dataset-modal') populateDsRepos();
+  if (id === 'train-modal') populateTrainSelects();
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-overlay')) e.target.classList.remove('open');
+});
+
+// ══════════════════════════════════════════════════════════════
+//  MODELS
+// ══════════════════════════════════════════════════════════════
+async function loadModels() {
+  const data = await api('/models/local');
+  // Ollama tab
+  const tbody = document.getElementById('ollama-tbody');
+  if (!data.ollama_models.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--muted)">${data.ollama_available ? 'No models pulled yet' : '⚠ Ollama not running — <code>ollama serve</code>'}</td></tr>`;
+  } else {
+    tbody.innerHTML = data.ollama_models.map(m => `
+      <tr>
+        <td><strong>${m.name}</strong></td>
+        <td>${m.size ? fmtBytes(m.size) : '–'}</td>
+        <td><span class="chip">${m.details?.format||'–'}</span></td>
+        <td><span class="chip">${m.details?.quantization_level||'–'}</span></td>
+        <td><div class="row-actions">
+          <button class="btn sm" onclick="setModelForChat('${m.name}')">◎ Chat</button>
+          <button class="btn sm danger" onclick="deleteModel('${m.name}')">✕</button>
+        </div></td>
+      </tr>`).join('');
+  }
+  // Local files
+  const lf = document.getElementById('local-files-list');
+  if (data.local_files.length) {
+    lf.innerHTML = `<div class="card" style="padding:0;overflow:hidden"><table class="tbl"><thead><tr><th>File</th><th>Size</th></tr></thead><tbody>${
+      data.local_files.map(f => `<tr><td><code>${f.name}</code></td><td>${f.size_mb} MB</td></tr>`).join('')
+    }</tbody></table></div>`;
+  }
+}
+
+function fillModel(name) { document.getElementById('pull-model-name').value = name; }
+
+async function pullModel() {
+  const name = document.getElementById('pull-model-name').value.trim();
+  if (!name) return alert('Enter a model name');
+  closeModal('pull-modal');
+  alert(`Pulling ${name}… This may take several minutes. Check the terminal for progress.`);
+  await api('/models/pull', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({model_name:name}) });
+  loadModels();
+}
+
+async function deleteModel(name) {
+  if (!confirm(`Delete ${name}?`)) return;
+  await api('/models/' + encodeURIComponent(name), {method:'DELETE'});
+  loadModels();
+}
+
+function setModelForChat(name) {
+  nav({currentTarget: document.querySelector('.nav-item:nth-child(6)')}, 'chat');
+  document.getElementById('chat-model').value = name;
+}
+
+async function searchHub() {
+  const q = document.getElementById('hub-search').value.trim();
+  const div = document.getElementById('hub-results');
+  div.innerHTML = '<p class="text-muted">Searching...</p>';
+  const data = await api('/hub/search?q=' + encodeURIComponent(q) + '&limit=12');
+  if (!data.models.length) { div.innerHTML = '<p class="text-muted">No results</p>'; return; }
+  div.innerHTML = `<div class="card" style="padding:0;overflow:hidden"><table class="tbl">
+    <thead><tr><th>Model ID</th><th>Downloads</th><th>Likes</th><th>Actions</th></tr></thead>
+    <tbody>${data.models.map(m => `<tr>
+      <td><code>${m.id}</code></td>
+      <td>${(m.downloads||0).toLocaleString()}</td>
+      <td>${m.likes||0}</td>
+      <td><button class="btn sm" onclick="fillPullOllama('${m.id}')">Pull via Ollama</button></td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+function fillPullOllama(id) {
+  openModal('pull-modal');
+  document.getElementById('pull-model-name').value = id;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  REPOS
+// ══════════════════════════════════════════════════════════════
+async function loadRepos() {
+  const repos = await api('/repos');
+  const grid = document.getElementById('repos-grid');
+  const empty = document.getElementById('repos-empty');
+  if (!repos.length) { grid.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  grid.innerHTML = repos.map(r => `
+    <div class="card" style="padding:16px">
+      <div class="flex between mb-8">
+        <div>
+          <strong style="font-size:14px">${r.name}</strong>
+          <span class="badge ${r.source==='git'?'blue':'gray'}" style="margin-left:8px">${r.source}</span>
+        </div>
+        <button class="btn sm danger" onclick="deleteRepo('${r.id}')">✕</button>
+      </div>
+      ${r.url ? `<p class="text-sm text-muted" style="margin-bottom:8px;word-break:break-all">${r.url}</p>` : ''}
+      <div class="flex gap-8" style="flex-wrap:wrap;margin-bottom:12px">
+        <span class="chip">${r.file_count} code files</span>
+        <span class="chip">${r.total_files} total</span>
+      </div>
+      <div class="row-actions">
+        <button class="btn sm" onclick="openFB('${r.id}','${r.name}')">📂 Browse</button>
+        <button class="btn sm" onclick="makeDatasetFromRepo('${r.id}','${r.name}')">⊟ Make Dataset</button>
+      </div>
+    </div>`).join('');
+}
+
+async function cloneRepo() {
+  const url = document.getElementById('clone-url').value.trim();
+  if (!url) return alert('Enter a URL');
+  const name = document.getElementById('clone-name').value.trim();
+  closeModal('clone-modal');
+  await api('/repos/clone', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,name:name||undefined})});
+  alert('Cloning started in background. Refresh in a moment.');
+  setTimeout(loadRepos, 3000);
+}
+
+async function addLocalRepo() {
+  const path = document.getElementById('local-repo-path').value.trim();
+  const name = document.getElementById('local-repo-name').value.trim();
+  if (!path||!name) return alert('Fill all fields');
+  closeModal('local-repo-modal');
+  await api('/repos/local', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path,name})});
+  loadRepos();
+}
+
+async function deleteRepo(id) {
+  if (!confirm('Delete repository?')) return;
+  await api('/repos/'+id, {method:'DELETE'});
+  closeFB(); loadRepos();
+}
+
+async function openFB(repoId, name) {
+  currentFBRepo = repoId;
+  document.getElementById('fb-title').textContent = '📂 ' + name;
+  document.getElementById('filebrowser-section').style.display = 'block';
+  await loadFBDir('');
+  document.getElementById('filebrowser-section').scrollIntoView({behavior:'smooth'});
+}
+
+function closeFB() {
+  currentFBRepo = null;
+  document.getElementById('filebrowser-section').style.display = 'none';
+}
+
+let fbCurrentPath = '';
+async function loadFBDir(path) {
+  fbCurrentPath = path;
+  const data = await api(`/repos/${currentFBRepo}/files?path=${encodeURIComponent(path)}`);
+  const tree = document.getElementById('fb-tree');
+  const items = [];
+  if (path) items.push({name:'..', type:'parent'});
+  items.push(...data.items);
+  tree.innerHTML = items.map(i => {
+    if (i.type === 'parent') return `<div class="fb-file dir" onclick="loadFBDir('')">↑ ..</div>`;
+    const icon = i.type==='dir' ? '📁' : fileIcon(i.ext);
+    return `<div class="fb-file ${i.type}" onclick="${i.type==='dir'?`loadFBDir('${path?path+'/':''}${i.name}')`:`loadFBFile('${path?path+'/':''}${i.name}')`}">${icon} ${i.name}</div>`;
+  }).join('');
+}
+
+async function loadFBFile(path) {
+  document.getElementById('fb-code').textContent = 'Loading...';
+  const data = await api(`/repos/${currentFBRepo}/file?path=${encodeURIComponent(path)}`);
+  document.getElementById('fb-code').textContent = data.content + (data.truncated?'\n\n[... truncated at 50KB ...]':'');
+}
+
+function fileIcon(ext) {
+  const m = {'.py':'🐍','.js':'🟨','.ts':'🔷','.go':'🐹','.rs':'🦀','.java':'☕','.cpp':'⚙','.c':'⚙','.md':'📝','.json':'{}','.yaml':'📋','.yml':'📋','.sh':'🔧','.html':'🌐','.css':'🎨'};
+  return m[ext] || '📄';
+}
+
+function makeDatasetFromRepo(repoId, name) {
+  openModal('dataset-modal');
+  setTimeout(()=>{ document.getElementById('ds-repo').value = repoId; document.getElementById('ds-name').value = name+'-dataset'; },200);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  DATASETS
+// ══════════════════════════════════════════════════════════════
+async function loadDatasets() {
+  const datasets = await api('/datasets');
+  const tbody = document.getElementById('datasets-tbody');
+  if (!datasets.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--muted)">No datasets yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML = datasets.map(d => `<tr>
+    <td><strong>${d.name}</strong><br><span class="text-muted text-sm">${d.description||''}</span></td>
+    <td>${d.samples.toLocaleString()}</td>
+    <td>${d.size_mb} MB</td>
+    <td>${d.source_repo ? `<span class="chip">${d.source_repo}</span>` : '–'}</td>
+    <td class="text-muted text-sm">${d.created_at}</td>
+    <td><div class="row-actions">
+      <button class="btn sm" onclick="startTrainWithDataset('${d.id}','${d.name}')">⚙ Train</button>
+      <button class="btn sm danger" onclick="deleteDataset('${d.id}')">✕</button>
+    </div></td>
+  </tr>`).join('');
+}
+
+async function populateDsRepos() {
+  const repos = await api('/repos');
+  const sel = document.getElementById('ds-repo');
+  sel.innerHTML = repos.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+}
+
+async function createDataset() {
+  const name = document.getElementById('ds-name').value.trim();
+  const desc = document.getElementById('ds-desc').value.trim();
+  const repo_id = document.getElementById('ds-repo').value;
+  const extsRaw = document.getElementById('ds-exts').value;
+  const exts = extsRaw.split(',').map(e=>e.trim()).filter(Boolean);
+  if (!name||!repo_id) return alert('Fill required fields');
+  closeModal('dataset-modal');
+  const result = await api('/datasets/from-repo', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,description:desc,repo_id,file_extensions:exts})});
+  alert(`Dataset created: ${result.samples} samples`);
+  loadDatasets();
+}
+
+async function deleteDataset(id) {
+  if (!confirm('Delete dataset?')) return;
+  await api('/datasets/'+id, {method:'DELETE'});
+  loadDatasets();
+}
+
+function startTrainWithDataset(id, name) {
+  openModal('train-modal');
+  setTimeout(()=>{ document.getElementById('tr-dataset').value = id; document.getElementById('tr-name').value='finetune-'+name; },200);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  TRAINING
+// ══════════════════════════════════════════════════════════════
+async function populateTrainSelects() {
+  const ds = await api('/datasets');
+  document.getElementById('tr-dataset').innerHTML = ds.map(d=>`<option value="${d.id}">${d.name} (${d.samples} samples)</option>`).join('') || '<option value="">No datasets</option>';
+}
+
+async function startTraining() {
+  const config = {
+    name: document.getElementById('tr-name').value.trim(),
+    base_model: document.getElementById('tr-model').value.trim(),
+    dataset_id: document.getElementById('tr-dataset').value,
+    method: document.getElementById('tr-method').value,
+    epochs: parseInt(document.getElementById('tr-epochs').value),
+    batch_size: parseInt(document.getElementById('tr-batch').value),
+    learning_rate: parseFloat(document.getElementById('tr-lr').value),
+    max_seq_len: parseInt(document.getElementById('tr-seqlen').value),
+    hf_token: document.getElementById('tr-token').value.trim() || null,
+  };
+  if (!config.name||!config.base_model||!config.dataset_id) return alert('Fill all required fields');
+  closeModal('train-modal');
+  const result = await api('/training/start', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)});
+  alert(`Job started: ${result.job_id}`);
+  nav({currentTarget:document.querySelector('.nav-item:nth-child(4)')});
+  loadJobs();
+}
+
+async function loadJobs() {
+  const jobs = await api('/training/jobs');
+  const div = document.getElementById('jobs-list');
+  if (!jobs.length) { div.innerHTML = '<div class="empty"><div class="icon">⚙</div><p>No training jobs yet</p></div>'; return; }
+  div.innerHTML = jobs.map(j => `
+    <div class="card" style="margin-bottom:12px">
+      <div class="flex between mb-8">
+        <div class="flex gap-8">
+          <strong>${j.name}</strong>
+          <span class="badge ${statusBadge(j.status)}">${j.status}</span>
+          <span class="chip">${j.method}</span>
+        </div>
+        <div class="row-actions">
+          <button class="btn sm" onclick="viewLogs('${j.id}','${j.name}')">📋 Logs</button>
+          ${j.status==='running'?`<button class="btn sm danger" onclick="cancelJob('${j.id}')">⏹ Stop</button>`:''}
+        </div>
+      </div>
+      <div class="flex gap-8" style="flex-wrap:wrap;margin-bottom:8px">
+        <span class="chip">model: ${j.base_model}</span>
+        <span class="chip">dataset: ${j.dataset_id}</span>
+        <span class="chip">${j.epochs} epochs</span>
+        <span class="chip">job: ${j.id}</span>
+      </div>
+      <div class="text-sm text-muted">
+        ${j.created_at} ${j.finished_at?'→ '+j.finished_at:''}
+        ${j.last_log?`<br><code style="font-size:11px;color:var(--muted)">${j.last_log}</code>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function statusBadge(s) {
+  return {running:'green',completed:'blue',failed:'red',queued:'amber',cancelled:'gray'}[s]||'gray';
+}
+
+async function cancelJob(id) {
+  await api('/training/jobs/'+id, {method:'DELETE'});
+  loadJobs();
+}
+
+async function viewLogs(id, name) {
+  currentLogJob = id;
+  document.getElementById('logs-modal-title').textContent = `Logs — ${name} (${id})`;
+  openModal('logs-modal');
+  await fetchLogs(id);
+  if (logPollInterval) clearInterval(logPollInterval);
+  logPollInterval = setInterval(async()=>{
+    const jobs = await api('/training/jobs');
+    const job = jobs.find(j=>j.id===id);
+    if (job && (job.status==='running'||job.status==='queued')) {
+      await fetchLogs(id);
+    } else {
+      clearInterval(logPollInterval);
+      await fetchLogs(id);
+    }
+  }, 1500);
+}
+
+async function fetchLogs(id) {
+  const data = await api(`/training/jobs/${id}/logs`);
+  const el = document.getElementById('logs-modal-content');
+  el.innerHTML = data.logs.map(l => {
+    const cls = l.includes('[ERROR]')?'log-err':l.includes('[WARNING]')?'log-warn':l.includes('complete')||l.includes('===')?'log-ok':l.includes('Step')||l.includes('Training')?'log-info':'';
+    return `<div class="${cls}">${escHtml(l)}</div>`;
+  }).join('') || '<span style="color:var(--muted)">No logs yet...</span>';
+  el.scrollTop = el.scrollHeight;
+}
+
+function scrollLogsToBottom() {
+  const el = document.getElementById('logs-modal-content');
+  el.scrollTop = el.scrollHeight;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  INFERENCE
+// ══════════════════════════════════════════════════════════════
+async function loadChatModels() {
+  const data = await api('/models/local');
+  const sel = document.getElementById('chat-model');
+  const all = data.ollama_models.map(m=>m.name);
+  if (!all.length) { sel.innerHTML='<option value="">No models — pull one first</option>'; return; }
+  sel.innerHTML = all.map(m=>`<option value="${m}">${m}</option>`).join('');
+}
+
+function chatKey(e) {
+  if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const prompt = input.value.trim();
+  if (!prompt) return;
+  const model = document.getElementById('chat-model').value;
+  if (!model) return alert('Select a model first');
+  input.value = '';
+
+  appendMsg('user', prompt);
+  const thinking = appendMsg('thinking', '◐ Generating...');
+
+  const temp = parseFloat(document.getElementById('chat-temp').value);
+  const maxTok = parseInt(document.getElementById('chat-maxtok').value);
+  const system = document.getElementById('chat-system').value.trim();
+
+  try {
+    const data = await api('/chat', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,prompt,system:system||undefined,temperature:temp,max_tokens:maxTok})});
+    thinking.remove();
+    appendMsg('assistant', data.response);
+    document.getElementById('chat-stats').textContent = `${data.eval_count} tokens · ${data.eval_duration_s}s · ${data.tokens_per_second} tok/s`;
+  } catch(e) {
+    thinking.remove();
+    appendMsg('assistant', '⚠ Error: ' + e.message);
+  }
+}
+
+function appendMsg(role, text) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = text;
+  const msgs = document.getElementById('chat-messages');
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function clearChat() { document.getElementById('chat-messages').innerHTML = ''; chatHistory = []; }
+
+// ══════════════════════════════════════════════════════════════
+//  SYSTEM
+// ══════════════════════════════════════════════════════════════
+async function loadSystem() {
+  const info = await api('/system');
+  document.getElementById('sys-cards').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${info.cpu_percent}%</div><div class="stat-lbl">CPU (${info.cpu_count} cores)</div></div>
+    <div class="stat-card"><div class="stat-val">${info.ram_used_gb}/${info.ram_total_gb} GB</div><div class="stat-lbl">RAM</div></div>
+    <div class="stat-card"><div class="stat-val">${info.disk_used_gb}/${info.disk_total_gb} GB</div><div class="stat-lbl">Disk</div></div>
+    <div class="stat-card"><div class="stat-val">${info.gpu?.name||'–'}</div><div class="stat-lbl">${info.gpu?`${info.gpu.vram_used_mb}/${info.gpu.vram_total_mb} MB VRAM`:'No GPU detected'}</div></div>`;
+
+  document.getElementById('sys-env').innerHTML = `
+    <div class="form-row">
+      <div><strong>Python</strong><br><code class="chip">${info.python}</code></div>
+      <div><strong>Ollama</strong><br><span class="badge ${info.ollama?'green':'red'}">${info.ollama?'Running':'Offline'}</span></div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Sidebar system bar polling
+// ══════════════════════════════════════════════════════════════
+async function pollSystem() {
+  try {
+    const info = await fetch('/api/system').then(r=>r.json());
+    document.getElementById('sb-cpu').textContent = info.cpu_percent + '%';
+    document.getElementById('sb-cpu-bar').style.width = info.cpu_percent + '%';
+    document.getElementById('sb-ram').textContent = info.ram_used_gb + 'G';
+    document.getElementById('sb-ram-bar').style.width = info.ram_percent + '%';
+    const dot = document.getElementById('ollama-dot');
+    const lbl = document.getElementById('ollama-label');
+    if (info.ollama) { dot.className='dot green'; lbl.textContent='Ollama online'; }
+    else { dot.className='dot red'; lbl.textContent='Ollama offline'; }
+  } catch(e) {}
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Utils
+// ══════════════════════════════════════════════════════════════
+function fmtBytes(b) {
+  if (b > 1e9) return (b/1e9).toFixed(1)+' GB';
+  if (b > 1e6) return (b/1e6).toFixed(0)+' MB';
+  return (b/1e3).toFixed(0)+' KB';
+}
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Init
+// ══════════════════════════════════════════════════════════════
+pollSystem();
+setInterval(pollSystem, 8000);
+loadModels();
+</script>
+</body>
+</html>
